@@ -1,3 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PvZ: Edición Bloques</title>
+<style>
+body, html { margin: 0; padding: 0; overflow: hidden; font-family: Arial, sans-serif; background: #222; height: 100%; }
+#pvz-jsfiddle-replica-container { width: 800px; height: 600px; border: 4px solid #000; margin: 20px auto; position: relative; background: black; user-select: none; }
+.screen { width: 100%; height: 100%; position: absolute; top: 0; left: 0; display: none; }
+.screen.active { display: block; }
+
+/* Menú */
+#tombstone-menu { position: absolute; top: 150px; left: 50%; transform: translateX(-50%); width: 300px; display: flex; flex-direction: column; gap: 20px; }
+.tombstone { background: #666; color: white; border: 4px solid #444; padding: 15px; text-align: center; font-weight: bold; cursor: pointer; border-radius: 10px; }
+.tombstone:hover { background: #888; }
+.tombstone.start-adventure { background: #a00; }
+
+/* Entidades Visuales (Los "Dibujos") */
+.entity-visual { display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; text-shadow: 1px 1px 0 #000; border: 2px solid rgba(0,0,0,0.5); box-sizing: border-box; }
+.sun-visual { background: #ffd700; color: #b8860b; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 2px solid #b8860b; }
+.projectile-visual { background: #32cd32; border-radius: 50%; border: 2px solid #006400; }
+
+/* UI de Juego */
+#game-info-bar { position: absolute; top: 0; left: 0; width: 100%; height: 35px; background: rgba(0,0,0,0.8); color: white; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; box-sizing: border-box; z-index: 100; }
+#sun-count-container { display: flex; align-items: center; gap: 10px; font-size: 20px; }
+#plant-picker-bar { position: absolute; top: 35px; left: 0; width: 80px; height: calc(100% - 35px); background: #333; padding: 5px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; z-index: 100; }
+.plant-card { width: 100%; height: 60px; background: #555; border: 3px solid #222; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.plant-card.selected { border-color: #ffd700; background: #777; }
+.plant-card.disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Césped y Cuadrícula */
+#lawn-grid-container { position: absolute; top: 35px; left: 80px; width: 720px; height: 565px; cursor: crosshair; }
+#lawn-visual-grid { position: absolute; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(5, 1fr); pointer-events: none; }
+.grid-cell-visual { border: 1px dashed rgba(255,255,255,0.2); box-sizing: border-box; }
+
+/* Capa de Entidades (Zombis, Plantas, Proyectiles) */
+#entities-layer { position: absolute; width: 100%; height: 100%; pointer-events: none; /* ESTO ARREGLA EL BUG. NADA AQUÍ BLOQUEA EL CLIC */ }
+.game-entity { position: absolute; pointer-events: none; } /* Aseguramos doblemente que no bloqueen */
+.sun-drop { position: absolute; cursor: pointer; pointer-events: auto; /* Los soles SÍ se pueden hacer clic */ z-index: 200; }
+
+/* Efectos */
+.pumba-text { position: absolute; font-weight: bold; font-size: 30px; color: red; text-shadow: 2px 2px 0 #fff; animation: pop 1s forwards; pointer-events: none; }
+@keyframes pop { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+
+/* Almanaque */
+.almanac-container { padding: 20px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.almanac-split { display: flex; gap: 20px; flex: 1; margin-top: 20px;}
+#almanac-plant-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-content: start; }
+#almanac-plant-detail { flex: 1; display: flex; flex-direction: column; align-items: center; }
+</style>
+</head>
+<body>
+
 <div id="pvz-jsfiddle-replica-container">
 
   <div id="main-menu-screen" class="screen active" style="background: #4a752c;">
@@ -47,50 +101,10 @@
       <button onclick="toggleScreen('win-screen', 'main-menu-screen')">Volver al Menú</button>
     </div>
   </div>
-body, html { margin: 0; padding: 0; overflow: hidden; font-family: Arial, sans-serif; background: #222; height: 100%; }
-#pvz-jsfiddle-replica-container { width: 800px; height: 600px; border: 4px solid #000; margin: 20px auto; position: relative; background: black; user-select: none; }
-.screen { width: 100%; height: 100%; position: absolute; top: 0; left: 0; display: none; }
-.screen.active { display: block; }
 
-/* Menú */
-#tombstone-menu { position: absolute; top: 150px; left: 50%; transform: translateX(-50%); width: 300px; display: flex; flex-direction: column; gap: 20px; }
-.tombstone { background: #666; color: white; border: 4px solid #444; padding: 15px; text-align: center; font-weight: bold; cursor: pointer; border-radius: 10px; }
-.tombstone:hover { background: #888; }
-.tombstone.start-adventure { background: #a00; }
-
-/* Entidades Visuales (Los "Dibujos") */
-.entity-visual { display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; text-shadow: 1px 1px 0 #000; border: 2px solid rgba(0,0,0,0.5); box-sizing: border-box; }
-.sun-visual { background: #ffd700; color: #b8860b; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 2px solid #b8860b; }
-.projectile-visual { background: #32cd32; border-radius: 50%; border: 2px solid #006400; }
-
-/* UI de Juego */
-#game-info-bar { position: absolute; top: 0; left: 0; width: 100%; height: 35px; background: rgba(0,0,0,0.8); color: white; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; box-sizing: border-box; z-index: 100; }
-#sun-count-container { display: flex; align-items: center; gap: 10px; font-size: 20px; }
-#plant-picker-bar { position: absolute; top: 35px; left: 0; width: 80px; height: calc(100% - 35px); background: #333; padding: 5px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; z-index: 100; }
-.plant-card { width: 100%; height: 60px; background: #555; border: 3px solid #222; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.plant-card.selected { border-color: #ffd700; background: #777; }
-.plant-card.disabled { opacity: 0.5; cursor: not-allowed; }
-
-/* Césped y Cuadrícula */
-#lawn-grid-container { position: absolute; top: 35px; left: 80px; width: 720px; height: 565px; cursor: crosshair; }
-#lawn-visual-grid { position: absolute; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(5, 1fr); pointer-events: none; }
-.grid-cell-visual { border: 1px dashed rgba(255,255,255,0.2); box-sizing: border-box; }
-
-/* Capa de Entidades (Zombis, Plantas, Proyectiles) */
-#entities-layer { position: absolute; width: 100%; height: 100%; pointer-events: none; /* ESTO ARREGLA EL BUG. NADA AQUÍ BLOQUEA EL CLIC */ }
-.game-entity { position: absolute; pointer-events: none; } /* Aseguramos doblemente que no bloqueen */
-.sun-drop { position: absolute; cursor: pointer; pointer-events: auto; /* Los soles SÍ se pueden hacer clic */ z-index: 200; }
-
-/* Efectos */
-.pumba-text { position: absolute; font-weight: bold; font-size: 30px; color: red; text-shadow: 2px 2px 0 #fff; animation: pop 1s forwards; pointer-events: none; }
-@keyframes pop { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
-
-/* Almanaque */
-.almanac-container { padding: 20px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
-.almanac-split { display: flex; gap: 20px; flex: 1; margin-top: 20px;}
-#almanac-plant-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-content: start; }
-#almanac-plant-detail { flex: 1; display: flex; flex-direction: column; align-items: center; }
 </div>
+
+<script>
 const SCREEN_W = 800, SCREEN_H = 600, LAWN_X = 80, LAWN_Y = 35;
 const COLS = 9, ROWS = 5;
 const CELL_W = (SCREEN_W - LAWN_X) / COLS; 
@@ -514,7 +528,8 @@ function explodeCherry(plant) {
   const eLayer = document.getElementById('entities-layer');
   const boom = document.createElement('div');
   boom.style.position = 'absolute';
-  boom.style.width = '100px'; boom.style.height = '100px';
+  boom.style.width = '100px';
+  boom.style.height = '100px';
   boom.style.left = `${plant.c * CELL_W - 25}px`;
   boom.style.top = `${plant.r * CELL_H - 25}px`;
   boom.style.background = `url(${GITHUB_BASE}Boom.gif) no-repeat center center`;
@@ -693,7 +708,8 @@ function gameLoop() {
                   zHit.hp -= pData.dmg; e.hp = 0; 
                   const boom = document.createElement('div');
                   boom.style.position = 'absolute';
-                  boom.style.width = '100px'; boom.style.height = '100px';
+                  boom.style.width = '100px';
+                  boom.style.height = '100px';
                   boom.style.left = `${e.c * CELL_W - 25}px`;
                   boom.style.top = `${e.r * CELL_H - 25}px`;
                   boom.style.background = `url(${GITHUB_BASE}PotatoMineBomb.gif) no-repeat center center`;
@@ -808,3 +824,7 @@ function updateAlmanac() {
     grid.appendChild(btn);
   });
 }
+</script>
+
+</body>
+</html>
